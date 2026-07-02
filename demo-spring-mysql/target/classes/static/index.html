@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registre — gestion de tâches</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #eef0ea;
+    --panel: #fbfbf8;
+    --ink: #1f2a24;
+    --ink-soft: #55625a;
+    --line: #c9cec2;
+    --moss: #3f6b46;
+    --moss-soft: #e3ebe2;
+    --cobalt: #2b4f8a;
+    --cobalt-soft: #e4eaf4;
+    --brick: #a13e33;
+    --brick-soft: #f5e4e1;
+    --stamp: #a13e33;
+    --radius: 3px;
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-body: 'IBM Plex Sans', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px);
+    background-size: 100% 32px;
+    color: var(--ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: inherit; }
+
+  .wrap {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  header.masthead {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 3px solid var(--ink);
+    padding-bottom: 18px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  header.masthead h1 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 32px;
+    letter-spacing: -0.01em;
+    margin: 0;
+  }
+
+  header.masthead .sub {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .stats {
+    display: flex;
+    gap: 24px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  .stats .stat b {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  nav.tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 24px;
+  }
+
+  nav.tabs button {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: transparent;
+    border: 1px solid var(--line);
+    border-bottom: none;
+    padding: 9px 16px;
+    cursor: pointer;
+    color: var(--ink-soft);
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+
+  nav.tabs button.active {
+    background: var(--panel);
+    color: var(--ink);
+    border-color: var(--ink);
+    font-weight: 600;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--ink);
+    border-radius: 0 var(--radius) var(--radius) var(--radius);
+    padding: 24px;
+  }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .add-form {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    margin-bottom: 24px;
+    padding-bottom: 24px;
+    border-bottom: 1px dashed var(--line);
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .field label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+  }
+
+  .field input, .field select {
+    font-family: var(--font-body);
+    font-size: 14px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: #fff;
+    color: var(--ink);
+    min-width: 160px;
+  }
+
+  .field input:focus, .field select:focus, button:focus-visible {
+    outline: 2px solid var(--cobalt);
+    outline-offset: 1px;
+  }
+
+  .field.grow { flex: 1; min-width: 200px; }
+
+  button.primary {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    background: var(--ink);
+    color: var(--panel);
+    border: none;
+    padding: 9px 18px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    height: 37px;
+  }
+
+  button.primary:hover { background: var(--moss); }
+
+  .empty {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-soft);
+    padding: 20px 0;
+  }
+
+  /* --- Task cards / ledger rows --- */
+  .task {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 12px;
+    border-bottom: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .task:last-child { border-bottom: none; }
+
+  .task .check {
+    width: 26px;
+    height: 26px;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    flex: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+  }
+
+  .task.done .check {
+    background: var(--moss);
+    border-color: var(--moss);
+    color: #fff;
+  }
+
+  .task .check svg { width: 14px; height: 14px; display: none; }
+  .task.done .check svg { display: block; }
+
+  .task .body { flex: 1; min-width: 0; }
+
+  .task .title {
+    font-size: 15px;
+    font-weight: 500;
+  }
+
+  .task.done .title {
+    color: var(--ink-soft);
+  }
+
+  .task .meta {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+    flex-wrap: wrap;
+  }
+
+  .tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--cobalt-soft);
+    color: var(--cobalt);
+  }
+  .tag.cat { background: var(--moss-soft); color: var(--moss); }
+
+  .task .del {
+    background: none;
+    border: none;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    cursor: pointer;
+    padding: 6px 8px;
+  }
+  .task .del:hover { color: var(--brick); }
+
+  .stamp {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%) rotate(-9deg);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    color: var(--stamp);
+    border: 2px solid var(--stamp);
+    border-radius: 4px;
+    padding: 2px 8px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+  }
+  .task.done .stamp { opacity: 0.55; }
+
+  /* --- simple list rows for users / categories --- */
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+  }
+  .row:last-child { border-bottom: none; }
+  .row .name { font-weight: 500; }
+  .row .sub { font-family: var(--font-mono); font-size: 12px; color: var(--ink-soft); }
+  .row .del { background: none; border: none; color: var(--ink-soft); cursor: pointer; font-family: var(--font-mono); font-size: 12px; }
+  .row .del:hover { color: var(--brick); }
+
+  .error-msg {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--brick);
+    background: var(--brick-soft);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    margin-bottom: 16px;
+    display: none;
+  }
+
+  footer {
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-top: 40px;
+    letter-spacing: 0.04em;
+  }
+
+  @media (max-width: 560px) {
+    header.masthead { flex-direction: column; align-items: flex-start; }
+    .field, .field.grow { min-width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div>
+      <h1>Registre</h1>
+      <div class="sub">journal de tâches — MySQL · Spring Boot</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="stat-total">0</b>total</div>
+      <div class="stat"><b id="stat-open">0</b>en cours</div>
+      <div class="stat"><b id="stat-done">0</b>fait</div>
+    </div>
+  </header>
+
+  <div class="error-msg" id="error-box"></div>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-view="tasks">Tâches</button>
+    <button class="tab-btn" data-view="users">Utilisateurs</button>
+    <button class="tab-btn" data-view="categories">Catégories</button>
+  </nav>
+
+  <div class="panel">
+
+    <!-- TASKS -->
+    <section class="view active" id="view-tasks">
+      <form class="add-form" id="task-form">
+        <div class="field grow">
+          <label for="task-title">Nouvelle tâche</label>
+          <input type="text" id="task-title" placeholder="Ex. Préparer la démo" required>
+        </div>
+        <div class="field">
+          <label for="task-user">Assignée à</label>
+          <select id="task-user" required></select>
+        </div>
+        <div class="field">
+          <label for="task-category">Catégorie</label>
+          <select id="task-category">
+            <option value="">— aucune —</option>
+          </select>
+        </div>
+        <button type="submit" class="primary">Ajouter</button>
+      </form>
+      <div id="task-list"></div>
+    </section>
+
+    <!-- USERS -->
+    <section class="view" id="view-users">
+      <form class="add-form" id="user-form">
+        <div class="field grow">
+          <label for="user-username">Nom d'utilisateur</label>
+          <input type="text" id="user-username" placeholder="ex. alice" required>
+        </div>
+        <div class="field grow">
+          <label for="user-email">Email</label>
+          <input type="email" id="user-email" placeholder="alice@example.com" required>
+        </div>
+        <button type="submit" class="primary">Ajouter</button>
+      </form>
+      <div id="user-list"></div>
+    </section>
+
+    <!-- CATEGORIES -->
+    <section class="view" id="view-categories">
+      <form class="add-form" id="category-form">
+        <div class="field grow">
+          <label for="category-name">Nom de la catégorie</label>
+          <input type="text" id="category-name" placeholder="ex. Loisirs" required>
+        </div>
+        <button type="submit" class="primary">Ajouter</button>
+      </form>
+      <div id="category-list"></div>
+    </section>
+
+  </div>
+
+  <footer>api/tasks · api/users · api/categories — spring boot + mysql</footer>
+</div>
+
+<script>
+const API = '/api';
+let users = [];
+let categories = [];
+let tasks = [];
+
+function showError(msg) {
+  const box = document.getElementById('error-box');
+  box.textContent = msg;
+  box.style.display = 'block';
+  setTimeout(() => { box.style.display = 'none'; }, 5000);
+}
+
+async function api(path, options) {
+  const res = await fetch(API + path, options);
+  if (!res.ok) {
+    let detail = '';
+    try { detail = (await res.json()).message || ''; } catch (e) {}
+    throw new Error('Erreur ' + res.status + (detail ? ' — ' + detail : ''));
+  }
+  if (res.status === 204) return null;
+  return res.json();
+}
+
+// --- Tabs ---
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-' + btn.dataset.view).classList.add('active');
+  });
+});
+
+// --- Load everything ---
+async function loadAll() {
+  try {
+    [users, categories, tasks] = await Promise.all([
+      api('/users'), api('/categories'), api('/tasks')
+    ]);
+    renderUsers();
+    renderCategories();
+    renderTasks();
+    fillSelects();
+    updateStats();
+  } catch (e) {
+    showError('Impossible de charger les données : ' + e.message + '. Vérifie que MySQL et le projet Spring tournent bien.');
+  }
+}
+
+function fillSelects() {
+  const userSel = document.getElementById('task-user');
+  userSel.innerHTML = users.map(u => `<option value="${u.id}">${escapeHtml(u.username)}</option>`).join('');
+  const catSel = document.getElementById('task-category');
+  catSel.innerHTML = '<option value="">— aucune —</option>' +
+    categories.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+}
+
+function updateStats() {
+  document.getElementById('stat-total').textContent = tasks.length;
+  document.getElementById('stat-done').textContent = tasks.filter(t => t.done).length;
+  document.getElementById('stat-open').textContent = tasks.filter(t => !t.done).length;
+}
+
+function escapeHtml(str) {
+  const d = document.createElement('div');
+  d.textContent = str ?? '';
+  return d.innerHTML;
+}
+
+function userName(id) {
+  const u = users.find(u => u.id === id);
+  return u ? u.username : '—';
+}
+function categoryName(id) {
+  const c = categories.find(c => c.id === id);
+  return c ? c.name : null;
+}
+
+// --- Render: tasks ---
+function renderTasks() {
+  const el = document.getElementById('task-list');
+  if (!tasks.length) {
+    el.innerHTML = '<div class="empty">Aucune tâche pour l\'instant — ajoute la première ci-dessus.</div>';
+    return;
+  }
+  el.innerHTML = tasks.map(t => {
+    const uId = t.user ? t.user.id : null;
+    const cId = t.category ? t.category.id : null;
+    const cName = t.category ? t.category.name : null;
+    return `
+    <div class="task ${t.done ? 'done' : ''}" data-id="${t.id}">
+      <div class="check" data-action="toggle" data-id="${t.id}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+          <path d="M4 12l5 5L20 6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="body">
+        <div class="title">${escapeHtml(t.title)}</div>
+        <div class="meta">
+          <span class="tag">${escapeHtml(userName(uId))}</span>
+          ${cName ? `<span class="tag cat">${escapeHtml(cName)}</span>` : ''}
+        </div>
+      </div>
+      <div class="stamp">fait</div>
+      <button class="del" data-action="delete-task" data-id="${t.id}">supprimer</button>
+    </div>`;
+  }).join('');
+}
+
+// --- Render: users ---
+function renderUsers() {
+  const el = document.getElementById('user-list');
+  if (!users.length) {
+    el.innerHTML = '<div class="empty">Aucun utilisateur — ajoute-en un ci-dessus.</div>';
+    return;
+  }
+  el.innerHTML = users.map(u => `
+    <div class="row">
+      <div>
+        <div class="name">${escapeHtml(u.username)}</div>
+        <div class="sub">${escapeHtml(u.email)}</div>
+      </div>
+      <button class="del" data-action="delete-user" data-id="${u.id}">supprimer</button>
+    </div>`).join('');
+}
+
+// --- Render: categories ---
+function renderCategories() {
+  const el = document.getElementById('category-list');
+  if (!categories.length) {
+    el.innerHTML = '<div class="empty">Aucune catégorie — ajoute-en une ci-dessus.</div>';
+    return;
+  }
+  el.innerHTML = categories.map(c => `
+    <div class="row">
+      <div class="name">${escapeHtml(c.name)}</div>
+      <button class="del" data-action="delete-category" data-id="${c.id}">supprimer</button>
+    </div>`).join('');
+}
+
+// --- Form handlers ---
+document.getElementById('task-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const title = document.getElementById('task-title').value.trim();
+  const userId = document.getElementById('task-user').value;
+  const categoryId = document.getElementById('task-category').value;
+  if (!title || !userId) return;
+  try {
+    await api('/tasks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title, done: false,
+        userId: Number(userId),
+        categoryId: categoryId ? Number(categoryId) : null
+      })
+    });
+    document.getElementById('task-title').value = '';
+    await loadAll();
+  } catch (err) { showError(err.message); }
+});
+
+document.getElementById('user-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const username = document.getElementById('user-username').value.trim();
+  const email = document.getElementById('user-email').value.trim();
+  if (!username || !email) return;
+  try {
+    await api('/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, email })
+    });
+    document.getElementById('user-username').value = '';
+    document.getElementById('user-email').value = '';
+    await loadAll();
+  } catch (err) { showError(err.message); }
+});
+
+document.getElementById('category-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = document.getElementById('category-name').value.trim();
+  if (!name) return;
+  try {
+    await api('/categories', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name })
+    });
+    document.getElementById('category-name').value = '';
+    await loadAll();
+  } catch (err) { showError(err.message); }
+});
+
+// --- Click delegation for toggle / delete ---
+document.addEventListener('click', async (e) => {
+  const target = e.target.closest('[data-action]');
+  if (!target) return;
+  const action = target.dataset.action;
+  const id = target.dataset.id;
+
+  try {
+    if (action === 'toggle') {
+      const task = tasks.find(t => t.id == id);
+      await api(`/tasks/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: task.title,
+          done: !task.done,
+          userId: task.user.id,
+          categoryId: task.category ? task.category.id : null
+        })
+      });
+      await loadAll();
+    } else if (action === 'delete-task') {
+      await api(`/tasks/${id}`, { method: 'DELETE' });
+      await loadAll();
+    } else if (action === 'delete-user') {
+      await api(`/users/${id}`, { method: 'DELETE' });
+      await loadAll();
+    } else if (action === 'delete-category') {
+      await api(`/categories/${id}`, { method: 'DELETE' });
+      await loadAll();
+    }
+  } catch (err) { showError(err.message); }
+});
+
+loadAll();
+</script>
+</body>
+</html>

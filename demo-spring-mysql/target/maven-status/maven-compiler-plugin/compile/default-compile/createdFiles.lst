@@ -1,0 +1,12 @@
+com\example\demo\DemoApplication.class
+com\example\demo\controller\TaskController.class
+com\example\demo\model\Category.class
+com\example\demo\model\User.class
+com\example\demo\model\Task.class
+com\example\demo\repository\UserRepository.class
+com\example\demo\controller\CategoryController.class
+com\example\demo\controller\TaskRequest.class
+com\example\demo\repository\CategoryRepository.class
+com\example\demo\controller\ApiExceptionHandler.class
+com\example\demo\controller\UserController.class
+com\example\demo\repository\TaskRepository.class
